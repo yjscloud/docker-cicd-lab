@@ -1,0 +1,11 @@
+name: Docker CI
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t myapp:${{ github.sha }} .
+      - name: Run tests in container
+        run: docker run --rm myapp:${{ github.sha }} python -m pytest
