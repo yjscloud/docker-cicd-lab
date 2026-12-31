@@ -2,10 +2,29 @@ name: Docker CI
 on: [push]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Build Docker image
         run: docker build -t myapp:${{ github.sha }} .
       - name: Run tests in container
         run: docker run --rm myapp:${{ github.sha }} python -m pytest
+      - name: Login to Harbor
+        run: echo "${{ vars.HARBOR_PASSWORD }}" | docker login 192.168.16.23 -u admin --password-stdin
+      - name: Tag and push
+        run: |
+          docker tag myapp:${{ github.sha }} 192.168.16.23/myapp/myapp:${{ github.sha }}
+          docker push 192.168.16.23/myapp/myapp:${{ github.sha }}
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ vars.DEPLOY_SSH_KEY }}
+          ROBOT_TOKEN: ${{ vars.ROBOT_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            "docker login 192.168.16.23 -u 'robot\$myapp' -p '$ROBOT_TOKEN' && docker pull 192.168.16.23/myapp/myapp:$IMAGE_TAG && (docker stop myapp || true) && (docker rm myapp || true) && docker run -d --name myapp -p 8080:5000 192.168.16.23/myapp/myapp:$IMAGE_TAG"
