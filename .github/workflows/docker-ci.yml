@@ -27,4 +27,4 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-            "docker login 192.168.16.23 -u 'robot\$myapp' -p '$ROBOT_TOKEN' && docker pull 192.168.16.23/myapp/myapp:$IMAGE_TAG && (docker stop myapp || true) && (docker rm myapp || true) && docker run -d --name myapp -p 8080:5000 192.168.16.23/myapp/myapp:$IMAGE_TAG"
+            "docker login 192.168.16.23 -u 'robot\$myapp' -p '$ROBOT_TOKEN' && docker pull 192.168.16.23/myapp/myapp:$IMAGE_TAG && (docker rm -f myapp || true) && docker run -d --name myapp -p 8080:5000 192.168.16.23/myapp/myapp:$IMAGE_TAG"
